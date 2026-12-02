@@ -1,0 +1,57 @@
+version: "1.0.0"
+default_road_profile: national_highway
+
+confidence_gates:
+  tau_det_low: 0.38
+  tau_det_high: 0.55
+  tau_seg: 0.30
+  min_valid_pixels: 10
+  min_spatial_confidence: 0.40
+  min_decision_confidence: 0.30
+
+confidence_fusion:
+  method: min_weighted
+  max_hdop: 5.0
+  optimal_hdop: 1.5
+  min_confirming_frames_full_confidence: 3
+
+deduplication:
+  spatial_radius_m: 2.5
+  track_high_thresh: 0.45
+  track_low_thresh: 0.25
+  iou_match_thresh: 0.30
+  max_frame_gap: 15
+
+road_profiles:
+  national_highway:
+    description: "Quốc lộ (Ngưỡng chuẩn theo Mục 2.5 đề cương)"
+    high:
+      d40_area_m2_min: 0.20
+      d20_area_m2_min: 1.00
+      crack_width_mm_min: 15.0
+    conditional:
+      d20_area_m2_min: 0.25
+      crack_width_mm_min: 5.0
+      crack_length_m_min: 2.0
+
+  expressway:
+    description: "Đường cao tốc (Siết chặt ngưỡng an toàn chạy xe tốc độ cao)"
+    high:
+      d40_area_m2_min: 0.12
+      d20_area_m2_min: 0.75
+      crack_width_mm_min: 10.0
+    conditional:
+      d20_area_m2_min: 0.15
+      crack_width_mm_min: 3.0
+      crack_length_m_min: 1.5
+
+  urban_road:
+    description: "Đường nội đô"
+    high:
+      d40_area_m2_min: 0.25
+      d20_area_m2_min: 1.25
+      crack_width_mm_min: 18.0
+    conditional:
+      d20_area_m2_min: 0.30
+      crack_width_mm_min: 6.0
+      crack_length_m_min: 2.5

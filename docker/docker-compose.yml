@@ -1,0 +1,73 @@
+services:
+  postgres-postgis:
+    image: postgis/postgis:15-3.4
+    container_name: pavement_postgres_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pavement_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pavement_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-pavement_distress}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pavement_user} -d ${POSTGRES_DB:-pavement_distress}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - pavement_net
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: pavement_backend_api
+    restart: unless-stopped
+    depends_on:
+      postgres-postgis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-pavement_user}:${POSTGRES_PASSWORD:-pavement_pass}@postgres-postgis:5432/${POSTGRES_DB:-pavement_distress}
+      STAGE1_MODEL_DIR: /app/backend/models/stage1_yolov8n
+      STAGE2_MODEL_DIR: /app/backend/models/stage2_segmentation
+      STORAGE_ROOT: /app/storage
+      ROI_STORAGE_DIR: /app/storage/cropped_rois
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ../backend:/app/backend
+      - ../configs:/app/configs
+      - ../experiments:/app/experiments
+      - ../frontend:/app/frontend
+      - ../scripts:/app/scripts
+      - media_storage:/app/storage
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - pavement_net
+
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: pavement_frontend_web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    volumes:
+      - ../frontend:/usr/share/nginx/html:ro
+      - ./nginx.frontend.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - pavement_net
+
+volumes:
+  postgres_postgis_data:
+  media_storage:
+
+networks:
+  pavement_net:
+    driver: bridge

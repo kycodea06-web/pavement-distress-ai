@@ -1,0 +1,3 @@
+Mô hình,mAP@0.5,mAP@0.5:0.95,Precision,Recall,Recall_D40,Latency_ms,FPS_GPU
+EXP01_Phase1_Before_FT,0.0462,0.0201,0.3573,0.0673,0.1474,4.8,208.5
+EXP01_Phase2_VN_V2,0.2034,0.1152,0.4098,0.2586,0.569,6.22,160.7

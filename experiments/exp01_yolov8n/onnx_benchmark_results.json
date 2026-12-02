@@ -1,0 +1,23 @@
+{
+    "onnx_fp16_gpu": {
+        "provider": "CUDAExecutionProvider",
+        "latency_ms": 4.03,
+        "p95_ms": 5.02,
+        "fps": 248.0,
+        "size_mb": 6.13
+    },
+    "onnx_fp32_gpu": {
+        "provider": "CUDAExecutionProvider",
+        "latency_ms": 7.73,
+        "p95_ms": 7.88,
+        "fps": 129.3,
+        "size_mb": 12.18
+    },
+    "onnx_fp32_cpu": {
+        "provider": "CPUExecutionProvider",
+        "latency_ms": 58.35,
+        "p95_ms": 62.11,
+        "fps": 17.1,
+        "size_mb": 12.18
+    }
+}

@@ -1,0 +1,15 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.7.0
+sqlalchemy>=2.0.30
+geoalchemy2>=0.15.0
+psycopg2-binary>=2.9.9
+shapely>=2.0.0
+numpy>=1.26.0
+opencv-python-headless>=4.9.0
+onnxruntime>=1.18.0
+scikit-image>=0.23.0
+scipy>=1.13.0
+pyyaml>=6.0.1
+python-dotenv>=1.0.1

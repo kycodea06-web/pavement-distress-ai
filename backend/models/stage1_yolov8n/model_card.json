@@ -1,0 +1,74 @@
+{
+    "model_name": "stage1-edge-road-distress-yolov8n",
+    "version": "1.0.0",
+    "stage": "stage1",
+    "role": "Edge Object Detection & ROI Bottleneck Filter",
+    "backbone": "YOLOv8n (CSPDarknet-nano, ~3.13M params, 8.6 GFLOPs)",
+    "dataset_version": {
+        "phase1_pretrain": "RDD-2022 Asian Subset (India, China_MotorBike, Japan - 16,321 clean images, 20% background)",
+        "phase2_finetune": "VN-Road-Field V2 (Auto-cropped pillarboxes + D10 Replay Buffer, group-split anti-leakage)"
+    },
+    "training_phase": "2-phase Transfer Learning (70 epochs RDD-2022 SGD + 25 epochs VN-Road-Field AdamW)",
+    "input_size": [
+        640,
+        640,
+        3
+    ],
+    "preprocessing": {
+        "resize_mode": "letterbox",
+        "pad_color_rgb": [
+            114,
+            114,
+            114
+        ],
+        "quality_gate": {
+            "min_laplacian_variance": 60.0,
+            "brightness_range": [
+                25.0,
+                235.0
+            ]
+        },
+        "horizon_mask_top_ratio": 0.35
+    },
+    "loss_function": "Box Loss (CIoU) + Classification Loss (BCE) + Distribution Focal Loss (DFL)",
+    "class_mapping": {
+        "0": "D00",
+        "1": "D10",
+        "2": "D20",
+        "3": "D40"
+    },
+    "threshold_config": {
+        "conf_threshold_tau_det": 0.38,
+        "nms_iou_threshold": 0.45,
+        "roi_padding_ratio": 0.15
+    },
+    "evaluation_summary_exp01": [
+        {
+            "Mô hình": "EXP01_Phase1_Before_FT",
+            "mAP@0.5": 0.0462,
+            "mAP@0.5:0.95": 0.0201,
+            "Precision": 0.3573,
+            "Recall": 0.0673,
+            "Recall_D40": 0.1474,
+            "Latency_ms": 4.8,
+            "FPS_GPU": 208.5
+        },
+        {
+            "Mô hình": "EXP01_Phase2_VN_V2",
+            "mAP@0.5": 0.2034,
+            "mAP@0.5:0.95": 0.1152,
+            "Precision": 0.4098,
+            "Recall": 0.2586,
+            "Recall_D40": 0.569,
+            "Latency_ms": 6.22,
+            "FPS_GPU": 160.7
+        }
+    ],
+    "xai_audit_notes": "Multi-scale Eigen-CAM (P3/P4/P5) verified pothole localization; horizon_mask_top_ratio=0.35 added to suppress sky/vehicle false positives.",
+    "artifacts": {
+        "pytorch_weights": "best_stage1_yolov8n.pt",
+        "onnx_weights": "best_stage1_yolov8n.onnx"
+    },
+    "git_commit": "mvp-stage1-release",
+    "created_at": "2026-11-24T13:35:00.872047+00:00"
+}

@@ -1,0 +1,12 @@
+{
+    "score": 0.8441153900547135,
+    "tau_det": 0.38,
+    "iou_nms": 0.45,
+    "val_macro_f1": 0.958,
+    "val_precision": 0.5698,
+    "val_recall": 0.6307,
+    "val_d40_recall": 0.6483,
+    "active_weight": "/kaggle/working/checkpoints_phase1/best_final_vn.pt",
+    "active_yaml": "/kaggle/working/rdd_pipeline/vn_finetune_v2/vn_data_v2.yaml",
+    "phase_tag": "Phase2_VN_Finetuned_V2"
+}

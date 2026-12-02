@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị Hệ thống (/admin) – Pavement Distress AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-md"></div>
+
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-900 flex items-center justify-center font-bold text-sm">
+          ADM
+        </div>
+        <div>
+          <h1 class="text-base font-bold">Quản trị Hệ thống – Pavement Distress AI</h1>
+          <p class="text-xs text-slate-300">Rule Engine Thresholds &bull; Latency Logs &bull; AI Models &bull; GIS Routes</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a
+          href="/"
+          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-white transition"
+        >
+          &larr; Quay lại Dashboard Chính
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Section 1: Active AI Models -->
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">1. Phiên bản Mô hình AI Đang Vận hành</h2>
+      <div id="models-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 text-sm text-slate-400">
+          Đang tải thông tin mô hình...
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Rule Engine Thresholds Editor -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">2. Cấu hình Ngưỡng Rule Engine (configs/rules_config.yaml)</h2>
+          <p class="text-xs text-slate-500">Chỉnh sửa ngưỡng tin cậy và ngưỡng kích thước rủi ro cho từng cấp hạng đường.</p>
+        </div>
+        <button
+          id="btn-save-rules"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow"
+        >
+          Lưu cấu hình Rule Engine
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Structured Form -->
+        <div class="space-y-4">
+          <h3 class="text-sm font-bold text-slate-800 uppercase">Cổng Tin cậy (Confidence Gates)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">tau_det_low</label>
+              <input id="gate-tau-det-low" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">tau_det_high</label>
+              <input id="gate-tau-det-high" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">tau_seg</label>
+              <input id="gate-tau-seg" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">min_valid_pixels</label>
+              <input id="gate-min-pixels" type="number" step="1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">min_spatial_conf</label>
+              <input id="gate-min-spatial" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">min_decision_conf</label>
+              <input id="gate-min-decision" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </div>
+          </div>
+
+          <div class="pt-2 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800 uppercase">Ngưỡng kích thước theo cấp đường</h3>
+              <select id="admin-profile-select" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white">
+                <option value="national_highway">national_highway</option>
+                <option value="expressway">expressway</option>
+                <option value="urban_road">urban_road</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">HIGH D40 area (m²)</label>
+                <input id="prof-high-d40" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">HIGH D20 area (m²)</label>
+                <input id="prof-high-d20" type="number" step="0.05" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">HIGH Crack W (mm)</label>
+                <input id="prof-high-w" type="number" step="0.5" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">COND D20 area (m²)</label>
+                <input id="prof-cond-d20" type="number" step="0.01" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">COND Crack W (mm)</label>
+                <input id="prof-cond-w" type="number" step="0.5" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">COND Crack L (m)</label>
+                <input id="prof-cond-l" type="number" step="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Raw YAML Inspector -->
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-700 uppercase">Xem trước / Chỉnh sửa YAML trực tiếp</label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <input id="use-raw-yaml-toggle" type="checkbox" class="rounded" />
+              Lưu từ nội dung YAML
+            </label>
+          </div>
+          <textarea
+            id="raw-yaml-editor"
+            rows="14"
+            class="w-full flex-1 rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 font-mono text-xs p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Latency Logs -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">3. Nhật ký Độ trễ Pipeline (Section 3.5 Telemetry)</h2>
+          <p class="text-xs text-slate-500">Đo phân bổ thời gian xử lý từng công đoạn (Stage 1, IPM, Stage 2, DB/GIS).</p>
+        </div>
+        <button id="btn-refresh-logs" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
+          Làm mới Logs
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 uppercase">
+            <tr>
+              <th class="px-4 py-3">Thời điểm</th>
+              <th class="px-4 py-3">Job ID</th>
+              <th class="px-4 py-3">Frames (Valid/Total)</th>
+              <th class="px-4 py-3">Stage 1 (ms)</th>
+              <th class="px-4 py-3">IPM (ms)</th>
+              <th class="px-4 py-3">Stage 2 (ms)</th>
+              <th class="px-4 py-3">DB/GIS (ms)</th>
+              <th class="px-4 py-3">Tổng (ms)</th>
+              <th class="px-4 py-3">Hư hỏng / Mã lỗi</th>
+            </tr>
+          </thead>
+          <tbody id="logs-table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Chưa có nhật ký chạy pipeline.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: GIS Road Segments -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900">4. Danh mục Tuyến đường GIS (road_segments)</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 uppercase">
+            <tr>
+              <th class="px-4 py-3">Mã tuyến</th>
+              <th class="px-4 py-3">Lý trình (Km)</th>
+              <th class="px-4 py-3">Kết cấu mặt đường</th>
+              <th class="px-4 py-3">Đơn vị quản lý</th>
+            </tr>
+          </thead>
+          <tbody id="segments-table-body" class="divide-y divide-slate-100">
+            <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Đang tải danh mục tuyến...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pavement Distress AI – Hệ thống Đánh giá Hư hỏng Mặt đường & GIS PMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <style>
+    .drop-active {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+    }
+    #gis-map {
+      height: 540px;
+      width: 100%;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-md"></div>
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-sm">
+          AI
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight">Pavement Distress AI</h1>
+          <p class="text-xs text-slate-300">Edge–Cloud Cascade &bull; GIS RAMS/PMS</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-2">
+        <button
+          data-screen-btn="screen-1"
+          class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 text-white transition"
+        >
+          1. Tải lên & Cấu hình
+        </button>
+        <button
+          data-screen-btn="screen-2"
+          class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 transition"
+        >
+          2. Tiến trình Cascade
+        </button>
+        <button
+          data-screen-btn="screen-3"
+          class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:bg-slate-800 transition"
+        >
+          3. Bản đồ GIS & PMS
+        </button>
+        <a
+          href="/admin"
+          class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-amber-300 hover:bg-slate-800 transition"
+        >
+          Quản trị (/admin)
+        </a>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-2 text-xs">
+        <span id="health-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span id="health-label" class="text-slate-300">Đang kiểm tra API...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: UPLOAD & CẤU HÌNH PHIÊN TUẦN ĐƯỜNG                          -->
+    <!-- ===================================================================== -->
+    <section id="screen-1" class="screen-section space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Screen 1 – Tải lên Video Hành trình & Cấu hình Phiên</h2>
+          <p class="text-sm text-slate-600">
+            Thu thập luồng video (MP4/MOV) kèm log GPS (CSV/JSON/GPX), cấu hình hiệu chuẩn IPM và kích hoạt pipeline Cascade 2 giai đoạn.
+          </p>
+        </div>
+      </div>
+
+      <form id="analyze-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Drag & Drop Upload Zones -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h3 class="font-semibold text-slate-800">1. Dữ liệu đầu vào hiện trường</h3>
+
+            <!-- Video Dropzone -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                Video hành trình (MP4 / MOV / AVI / MKV) <span class="text-red-600">*</span>
+              </label>
+              <div
+                id="video-dropzone"
+                class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 transition bg-slate-50"
+              >
+                <input id="video-input" type="file" accept=".mp4,.mov,.avi,.mkv,video/*" class="hidden" />
+                <div class="space-y-1">
+                  <p class="text-sm font-semibold text-slate-700">Kéo thả tệp video vào đây hoặc nhấn để chọn</p>
+                  <p class="text-xs text-slate-500">Hỗ trợ MP4, MOV (30–60 fps), tối đa 500 MB</p>
+                  <p id="video-file-label" class="text-xs font-medium text-blue-700 pt-1 hidden"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- GPS Dropzone -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                Tệp dữ liệu tọa độ GPS đồng bộ (CSV / JSON / GPX) <span class="text-red-600">*</span>
+              </label>
+              <div
+                id="gps-dropzone"
+                class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 transition bg-slate-50"
+              >
+                <input id="gps-input" type="file" accept=".csv,.json,.gpx" class="hidden" />
+                <div class="space-y-1">
+                  <p class="text-sm font-semibold text-slate-700">Kéo thả tệp GPS vào đây hoặc nhấn để chọn</p>
+                  <p class="text-xs text-slate-500">CSV (timestamp_sec, lat, lon, hdop), JSON hoặc GPX</p>
+                  <p id="gps-file-label" class="text-xs font-medium text-emerald-700 pt-1 hidden"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Session & IPM Calibration Config -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h3 class="font-semibold text-slate-800">2. Cấu hình tuyến đường & Hiệu chuẩn IPM</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="route-code-input" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                  Tên tuyến đường
+                </label>
+                <input
+                  id="route-code-input"
+                  type="text"
+                  value="QL32"
+                  placeholder="VD: QL32, ĐT419"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="surface-type-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                  Loại mặt đường
+                </label>
+                <select
+                  id="surface-type-select"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="ASPHALT">Mặt đường Nhựa (Asphalt)</option>
+                  <option value="CONCRETE">Mặt đường Bê tông (Concrete)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="road-profile-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                  Cấp hạng đường (Rule Engine)
+                </label>
+                <select
+                  id="road-profile-select"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="national_highway">Quốc lộ (Chuẩn Mục 2.5)</option>
+                  <option value="expressway">Đường cao tốc</option>
+                  <option value="urban_road">Đường nội đô</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="sample-fps-input" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                  Tần suất trích mẫu (fps)
+                </label>
+                <select
+                  id="sample-fps-input"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                >
+                  <option value="1">1 fps (Nhanh)</option>
+                  <option value="2" selected>2 fps (Khuyến nghị MVP)</option>
+                  <option value="5">5 fps (Chi tiết)</option>
+                  <option value="10">10 fps (Dày đặc)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="ipm-preset-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                Preset góc đặt camera (IPM Calibration)
+              </label>
+              <select
+                id="ipm-preset-select"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value="dashcam_15">Dashcam chuẩn (Góc nghiêng 15°, cao 1.4m)</option>
+                <option value="dashcam_20">Camera hành trình góc cao (Góc nghiêng 20°, cao 1.6m)</option>
+                <option value="smartphone_12">Smartphone gắn kính lái (Góc nghiêng 12°, cao 1.25m)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="px-mm-scale-input" class="block text-xs font-semibold text-slate-600 uppercase mb-1">
+                  Tỷ lệ chuẩn (mm / pixel)
+                </label>
+                <input
+                  id="px-mm-scale-input"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value="2.0"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                  <input id="privacy-blur-toggle" type="checkbox" class="w-4 h-4 text-blue-600 rounded border-slate-300" />
+                  <span class="text-sm font-medium text-slate-700">Che mờ quyền riêng tư (Biển số / Mặt)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="upload-error-box" class="hidden rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700"></div>
+
+            <button
+              id="btn-analyze"
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-bold text-sm tracking-wide shadow transition flex items-center justify-center gap-2"
+            >
+              <span>PHÂN TÍCH TUYẾN ĐƯỜNG</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: PROCESSING (THEO DÕI TIẾN TRÌNH CASCADE TRỰC TIẾP)          -->
+    <!-- ===================================================================== -->
+    <section id="screen-2" class="screen-section hidden space-y-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Screen 2 – Tiến trình Cascade AI Thời gian thực</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Job ID: <code id="job-id-label" class="bg-slate-100 px-1.5 py-0.5 rounded">—</code>
+              &bull; Session ID: <code id="job-session-label" class="bg-slate-100 px-1.5 py-0.5 rounded">—</code>
+            </p>
+          </div>
+          <span
+            id="job-status-badge"
+            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700"
+          >
+            CHƯA CHẠY
+          </span>
+        </div>
+
+        <!-- Progress bar -->
+        <div>
+          <div class="flex items-center justify-between text-sm font-medium mb-1.5">
+            <span id="job-current-step" class="text-slate-700">Chờ kích hoạt từ Screen 1...</span>
+            <span id="job-progress-pct" class="text-blue-700 font-bold">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              id="job-progress-bar"
+              class="h-full bg-blue-600 transition-all duration-300"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 6 Cascade Steps -->
+        <div id="job-steps-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- Live Telemetry Counters -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="text-xs text-slate-500">Tổng khung hình</p>
+            <p id="stat-total-frames" class="text-lg font-bold text-slate-900">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="text-xs text-slate-500">Đạt Quality Gate</p>
+            <p id="stat-valid-frames" class="text-lg font-bold text-emerald-700">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="text-xs text-slate-500">Phát hiện Stage 1</p>
+            <p id="stat-detections" class="text-lg font-bold text-blue-700">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="text-xs text-slate-500">Sau lọc trùng GIS</p>
+            <p id="stat-unique" class="text-lg font-bold text-indigo-700">0</p>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="text-xs text-slate-500">Gắn cờ UNKNOWN</p>
+            <p id="stat-unknown" class="text-lg font-bold text-slate-600">0</p>
+          </div>
+        </div>
+
+        <div id="job-error-banner" class="hidden rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800"></div>
+
+        <div class="flex justify-end gap-3">
+          <button
+            id="btn-goto-map"
+            type="button"
+            class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow hidden"
+          >
+            Xem kết quả trên Bản đồ số GIS &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: BẢN ĐỒ SỐ GIS & DASHBOARD TỔNG QUAN RAMS/PMS               -->
+    <!-- ===================================================================== -->
+    <section id="screen-3" class="screen-section hidden space-y-5">
+      <!-- Filter Bar -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tuyến đường</label>
+          <input
+            id="filter-route"
+            type="text"
+            placeholder="Tất cả (VD: QL32)"
+            class="w-36 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Loại bệnh lý</label>
+          <select id="filter-damage" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Tất cả (D00–D40)</option>
+            <option value="D00">D00 – Nứt dọc</option>
+            <option value="D10">D10 – Nứt ngang</option>
+            <option value="D20">D20 – Nứt lưới / Mai rùa</option>
+            <option value="D40">D40 – Ổ gà</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Mức độ rủi ro</label>
+          <select id="filter-risk" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Tất cả</option>
+            <option value="LOW">LOW (Xanh lá)</option>
+            <option value="CONDITIONAL">CONDITIONAL (Vàng)</option>
+            <option value="HIGH">HIGH (Đỏ)</option>
+            <option value="UNKNOWN">UNKNOWN (Xám)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Trạng thái PMS</label>
+          <select id="filter-status" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">Tất cả</option>
+            <option value="NEW">NEW</option>
+            <option value="MONITORING">MONITORING</option>
+            <option value="SCHEDULED">SCHEDULED</option>
+            <option value="REPAIRED">REPAIRED</option>
+          </select>
+        </div>
+
+        <button
+          id="btn-apply-filter"
+          type="button"
+          class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+        >
+          Lọc dữ liệu
+        </button>
+
+        <div class="ml-auto flex items-center gap-2">
+          <button
+            id="btn-export-csv"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+          >
+            Xuất CSV
+          </button>
+          <button
+            id="btn-export-geojson"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold"
+          >
+            Xuất GeoJSON
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <p class="text-xs font-medium text-slate-500">Tổng số hư hỏng (sau lọc trùng)</p>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <p class="text-xs font-medium text-slate-500">Mật độ hư hỏng / km</p>
+          <p id="kpi-density" class="text-2xl font-bold text-blue-700 mt-1">0.00</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <p class="text-xs font-medium text-slate-500">Mức HIGH / Tỷ lệ ổ gà (D40)</p>
+          <p id="kpi-high-d40" class="text-2xl font-bold text-red-600 mt-1">0 / 0%</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <p class="text-xs font-medium text-slate-500">Chờ xác minh (UNKNOWN)</p>
+          <p id="kpi-unknown" class="text-2xl font-bold text-slate-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Map + List Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Leaflet Map -->
+        <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-semibold text-slate-800 text-sm">Bản đồ số GIS (Leaflet / OpenStreetMap)</h3>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-600 inline-block"></span> LOW</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-yellow-500 inline-block"></span> CONDITIONAL</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> HIGH</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-gray-500 inline-block"></span> UNKNOWN</span>
+            </div>
+          </div>
+          <div id="gis-map"></div>
+        </div>
+
+        <!-- Distress Table -->
+        <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-semibold text-slate-800 text-sm">Danh sách hồ sơ hư hỏng</h3>
+            <span id="table-count-badge" class="text-xs text-slate-500">0 bản ghi</span>
+          </div>
+          <div class="overflow-y-auto max-h-[540px] divide-y divide-slate-100" id="distress-table-body">
+            <div class="p-6 text-center text-sm text-slate-400">Chưa có dữ liệu hư hỏng.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 4: MODAL CHI TIẾT HỒ SƠ & EVIDENCE (4 KHỐI)                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="evidence-modal"
+    class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto p-4 sm:p-6"
+  >
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Screen 4 – Hồ sơ Chi tiết Hư hỏng & Bằng chứng Cascade</h3>
+          <p class="text-xs text-slate-300">
+            ID: <code id="ev-id">—</code> &bull; Tuyến: <span id="ev-route">—</span> &bull; Lý trình: <span id="ev-chainage">—</span>
+          </p>
+        </div>
+        <button id="btn-close-modal" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold">
+          Đóng (ESC)
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Block 1: 3-Layer Visual Evidence -->
+        <div>
+          <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wide mb-3">
+            Khối 1 – Trực quan hóa Cascade (3 lớp ảnh đối chiếu)
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <div class="px-3 py-2 bg-slate-100 text-xs font-semibold text-slate-700 flex justify-between">
+                <span>1. Ảnh ROI + BBox (Stage 1)</span>
+                <span id="ev-bbox-tag" class="text-blue-700 font-mono"></span>
+              </div>
+              <div class="relative aspect-square bg-slate-900 flex items-center justify-center overflow-hidden">
+                <img id="ev-img-roi" src="" alt="ROI Stage 1" class="max-h-full max-w-full object-contain hidden" />
+                <div
+                  id="ev-bbox-overlay"
+                  class="hidden absolute inset-[12%] border-2 border-red-500 rounded pointer-events-none shadow-[0_0_0_1px_rgba(255,255,255,0.4)]"
+                >
+                  <span
+                    id="ev-bbox-overlay-label"
+                    class="absolute -top-5 left-0 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-t"
+                  ></span>
+                </div>
+                <span id="ev-img-roi-empty" class="text-xs text-slate-400">Không có ảnh ROI</span>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <div class="px-3 py-2 bg-slate-100 text-xs font-semibold text-slate-700">
+                2. Ảnh Top-down sau IPM (256×256)
+              </div>
+              <div class="relative aspect-square bg-slate-900 flex items-center justify-center">
+                <img id="ev-img-ipm" src="" alt="IPM Top-down" class="max-h-full max-w-full object-contain hidden" />
+                <span id="ev-img-ipm-empty" class="text-xs text-slate-400">Không có ảnh IPM</span>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+              <div class="px-3 py-2 bg-slate-100 text-xs font-semibold text-slate-700 flex justify-between items-center">
+                <span>3. Mặt nạ Binary Mask (Stage 2)</span>
+                <label class="inline-flex items-center gap-1 text-[11px] font-normal cursor-pointer">
+                  <input id="ev-overlay-toggle" type="checkbox" checked class="rounded" />
+                  Phủ lên IPM
+                </label>
+              </div>
+              <div class="relative aspect-square bg-slate-900 flex items-center justify-center">
+                <img id="ev-img-mask-base" src="" alt="IPM Base" class="absolute inset-0 w-full h-full object-contain opacity-60 hidden" />
+                <img id="ev-img-mask" src="" alt="Binary Mask" class="relative max-h-full max-w-full object-contain mix-blend-screen hidden" />
+                <span id="ev-img-mask-empty" class="text-xs text-slate-400">Không có Mask</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block 2 & Block 3 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Block 2: Quantitative Metrics -->
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+              Khối 2 – Thông số Định lượng & GIS
+            </h4>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Loại bệnh lý</span>
+                <strong id="ev-damage-type" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Trạng thái vòng đời</span>
+                <strong id="ev-status" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Chiều dài (m)</span>
+                <strong id="ev-length" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Bề rộng TB (mm)</span>
+                <strong id="ev-width" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Diện tích (m²)</span>
+                <strong id="ev-area" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-lg">
+                <span class="text-xs text-slate-500 block">Số pixel Mask</span>
+                <strong id="ev-pixels" class="text-slate-900">—</strong>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1 pt-1">
+              <p><strong>Tọa độ GPS:</strong> <span id="ev-coords">—</span></p>
+              <p><strong>Đơn vị quản lý:</strong> <span id="ev-unit">—</span></p>
+              <p><strong>Số khung hình xác nhận:</strong> <span id="ev-det-count">—</span></p>
+            </div>
+          </div>
+
+          <!-- Block 3: Rule Engine & 3 Confidences -->
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+              Khối 3 – Đánh giá Rủi ro & Bằng chứng Rule Engine
+            </h4>
+            <div class="flex items-center gap-3">
+              <span id="ev-risk-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200">—</span>
+              <span id="ev-action-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800">—</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs">
+              <span class="text-slate-500 block mb-0.5">Quy tắc đã kích hoạt:</span>
+              <code id="ev-rule" class="text-slate-800 font-semibold break-all">—</code>
+            </div>
+
+            <!-- 3 Confidences + Min-weighted -->
+            <div class="space-y-2 text-xs pt-1">
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span>1. Detection Confidence (Stage 1)</span>
+                  <strong id="ev-conf-det">—</strong>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="ev-bar-det" class="h-full bg-blue-600" style="width: 0%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span>2. Segmentation Confidence (Stage 2)</span>
+                  <strong id="ev-conf-seg">—</strong>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="ev-bar-seg" class="h-full bg-indigo-600" style="width: 0%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span>3. Spatial Confidence (GPS & Frames)</span>
+                  <strong id="ev-conf-spat">—</strong>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="ev-bar-spat" class="h-full bg-emerald-600" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="pt-1 border-t border-slate-100 flex justify-between text-slate-800">
+                <span class="font-semibold">Decision Confidence (Min-weighted):</span>
+                <strong id="ev-conf-dec">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block 4: Human-in-the-loop Verification -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+          <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
+            Khối 4 – Xác minh phản hồi (Human-in-the-loop)
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              id="verify-officer"
+              type="text"
+              value="CAN_BO_TUAN_DUONG_01"
+              placeholder="Mã cán bộ tuần đường"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+            <input
+              id="verify-notes"
+              type="text"
+              placeholder="Ghi chú kiểm tra hiện trường (tùy chọn)"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-verify-action="CONFIRM_VALID" class="verify-btn px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Xác nhận đúng
+            </button>
+            <button data-verify-action="FALSE_POSITIVE" class="verify-btn px-4 py-2 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold">
+              Báo động giả (Nhiễu)
+            </button>
+            <button data-verify-action="MARK_SCHEDULED" class="verify-btn px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+              Lên lịch sửa chữa
+            </button>
+            <button data-verify-action="MARK_REPAIRED" class="verify-btn px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+              Đã sửa chữa
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

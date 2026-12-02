@@ -1,0 +1,107 @@
+# ==============================================================================
+# Python & Virtual Environments
+# ==============================================================================
+venv/
+.venv/
+env/
+ENV/
+.conda/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# Heavy Video, Media & Archive Files
+# ==============================================================================
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.flv
+*.wmv
+*.m4v
+*.mpg
+*.mpeg
+*.3gp
+*.mts
+*.m2ts
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# ==============================================================================
+# Model Weights (.pt / .onnx > 10MB & other large checkpoints)
+# Note: Git ignores by pattern rather than file size; ignore all weights by
+# default to prevent oversized commits on GitHub, and allow-list only verified
+# lightweight artifacts <= 10MB.
+# ==============================================================================
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+*.engine
+*.tflite
+*.pb
+*.ckpt
+*.safetensors
+*.bin
+
+# Allow-list Stage 1 lightweight weights (<= 10MB)
+!backend/models/stage1_yolov8n/best_stage1_yolov8n.pt
+!backend/models/stage1_yolov8n/best_stage1_yolov8n_fp16.onnx
+
+# ==============================================================================
+# Datasets, Runtime Storage & Database Volumes
+# ==============================================================================
+data/raw/*
+!data/raw/.gitkeep
+data/test_queries/*
+!data/test_queries/.gitkeep
+storage/
+pgdata/
+minio_data/
+tmp/
+*.sqlite3
+*.db
+
+# ==============================================================================
+# Environment, Logs, IDE & OS
+# ==============================================================================
+.env
+.env.local
+.env.*.local
+*.log
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

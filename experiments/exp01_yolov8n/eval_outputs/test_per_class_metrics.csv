@@ -1,0 +1,5 @@
+Lớp bệnh lý,Trạng thái trong Test,Precision,Recall,F1-Score,mAP@0.5,mAP@0.5:0.95
+D00_Longitudinal,Có mẫu,0.7333,0.3056,0.4314,0.2452,0.1492
+D10_Transverse,Có mẫu,0.0,0.0,0.0,0.0,0.0
+D20_Alligator,Có mẫu,0.25,0.16,0.1951,0.0708,0.0407
+D40_Pothole,Có mẫu,0.6559,0.569,0.6094,0.4975,0.2711
