@@ -44,6 +44,7 @@ from backend.services.ingestion_service import (
 from backend.services.ipm_service import IPMService
 from backend.services.quantification_service import QuantificationService
 from backend.services.segmentation_service import SegmentationService
+from backend.services.sheets_export_service import GoogleSheetsExportService
 
 router = APIRouter(prefix="/api/v1", tags=["Analysis & Jobs"])
 logger = get_structured_logger("pavement_distress_ai.pipeline")
@@ -398,6 +399,31 @@ def _run_video_analysis_pipeline(
             model_versions=model_versions,
             error_code=None,
         )
+
+        try:
+            GoogleSheetsExportService().export_session_results(
+                db=db,
+                job_id=job_id,
+                session_id=session_id,
+                road_profile=road_profile,
+                total_frames=total_frames,
+                valid_frames=valid_frames,
+                detections_count=detections_count,
+                unique_distresses_count=unique_distresses_count,
+                unknown_flagged_count=unknown_flagged_count,
+                total_latency_ms=total_latency_ms,
+            )
+        except Exception as exc:
+            logger.warning(
+                f"Google Sheets export failed for job {job_id}: {type(exc).__name__}: {exc}",
+                extra={
+                    "structured_fields": {
+                        "job_id": job_id,
+                        "session_id": session_id,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                },
+            )
 
     except PavementAPIError as exc:
         total_latency_ms = (time.perf_counter() - t_job_start) * 1000.0

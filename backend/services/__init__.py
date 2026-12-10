@@ -19,6 +19,7 @@ _EXPORT_MAP = {
     "QuantificationService": ("backend.services.quantification_service", "QuantificationService"),
     "SegmentationService": ("backend.services.segmentation_service", "SegmentationService"),
     "Stage2CloudPipeline": ("backend.services.segmentation_service", "Stage2CloudPipeline"),
+    "GoogleSheetsExportService": ("backend.services.sheets_export_service", "GoogleSheetsExportService"),
 }
 
 __all__ = list(_EXPORT_MAP.keys())

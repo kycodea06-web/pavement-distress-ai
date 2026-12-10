@@ -37,6 +37,7 @@ services:
       ROI_STORAGE_DIR: /app/storage/cropped_rois
       PYTHONPATH: /app
       PYTHONUNBUFFERED: "1"
+      GOOGLE_APPS_SCRIPT_URL: ${GOOGLE_APPS_SCRIPT_URL:-}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
