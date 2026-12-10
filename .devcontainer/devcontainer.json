@@ -1,0 +1,19 @@
+{
+  "name": "Pavement Distress AI",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [3000, 8000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Pavement Distress Dashboard",
+      "onAutoForward": "openBrowserOnce"
+    },
+    "8000": {
+      "label": "FastAPI Backend",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "docker compose -f docker/docker-compose.yml up -d --build && sleep 5 && docker compose -f docker/docker-compose.yml exec -T backend python scripts/seed_gis.py"
+}
